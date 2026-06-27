@@ -1,0 +1,41 @@
+# 私钥 - 绝对不能上传（你的电脑独有）
+private_key.pem
+**/private_key.pem
+keys/private_key.pem
+
+# APK / EXE - 编译产物
+*.apk
+*.exe
+*.dll
+*.pdb
+
+# License tool - 编译产物
+license-tool/bin/
+license-tool/obj/
+license-tool/out/
+
+# Node
+node_modules/
+.expo/
+*.tsbuildinfo
+
+# Build
+android/.gradle/
+android/app/build/
+android/captures/
+android/.idea/
+
+# IDE
+.vscode/
+.idea/
+*.user
+*.suo
+*.sln.docstates
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Expo
+web-build/
+dist/

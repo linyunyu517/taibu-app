@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "太卜 AI",
+    "slug": "taibu-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "taibu",
+    "splash": {
+      "backgroundColor": "#1A0A02",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.taibu.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#1A0A02",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "package": "com.taibu.app",
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": []
+  }
+}
