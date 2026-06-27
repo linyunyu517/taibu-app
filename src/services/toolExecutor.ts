@@ -558,6 +558,106 @@ const qianshiHandler: ToolHandler = (args) => {
   };
 };
 
+// ===== 参数别名映射（MCP 新参数名 → handler 旧参数名） =====
+const FIELD_ALIASES: Record<string, Record<string, string>> = {
+  bazi: {
+    birthYear: 'year', birthMonth: 'month', birthDay: 'day', birthHour: 'hour',
+    calendarType: 'calendar',
+  },
+  ziwei: {
+    birthYear: 'year', birthMonth: 'month', birthDay: 'day', birthHour: 'hour',
+  },
+  xiaoliuren: {
+    lunarMonth: 'month', lunarDay: 'day',
+  },
+  taiyi: {
+    // mode+date → handler 用 year/month/day
+    // 特殊处理：date 拆分 + handler 沿用旧 year/month/day
+  },
+  daliuren: {
+    // date → handler 用 year/month/day
+    // 特殊处理：date 拆分
+  },
+  qianshi: {
+    birthYear: 'year', birthMonth: 'month', birthDay: 'day',
+  },
+};
+
+/**
+ * 标准化参数：将 MCP 对齐的新参数名映射为 handler 期望的旧参数名
+ */
+function normalizeArgs(toolName: string, args: Record<string, any>): Record<string, any> {
+  const result: Record<string, any> = {};
+  const aliases = FIELD_ALIASES[toolName];
+
+  // 1) 复制所有参数
+  for (const [key, val] of Object.entries(args)) {
+    result[key] = val;
+  }
+
+  // 2) 别名映射（新名 → 旧名）
+  if (aliases) {
+    for (const [newName, oldName] of Object.entries(aliases)) {
+      if (result[newName] !== undefined && oldName.length > 0) {
+        result[oldName] = String(result[newName]);
+      }
+    }
+  }
+
+  // 3) 特殊处理：taiyi 的 date → year/month/day
+  if (toolName === 'taiyi' && result.date && !result.year) {
+    const parts = String(result.date).split('-');
+    if (parts.length >= 3) {
+      result.year = parts[0];
+      result.month = parts[1].replace(/^0/, '');
+      result.day = parts[2].replace(/^0/, '');
+    }
+  }
+
+  // 4) 特殊处理：daliuren 的 date → year/month/day
+  if (toolName === 'daliuren' && result.date && !result.year) {
+    const parts = String(result.date).split('-');
+    if (parts.length >= 3) {
+      result.year = parts[0];
+      result.month = parts[1].replace(/^0/, '');
+      result.day = parts[2].replace(/^0/, '');
+    }
+    // hour 从 integer 转时辰字符串
+    if (result.hour !== undefined) {
+      const h = Number(result.hour);
+      result.hour = SHI_CHEN[Math.floor(h / 2) % 12] || '子';
+    }
+  }
+
+  // 5) 特殊处理：xiaoliuren 的 hour integer → handler 期望数字或时辰
+  if (toolName === 'xiaoliuren' && result.hour !== undefined && typeof result.hour === 'number') {
+    // handler 中 parseInt(args.hour) 接受数字
+  }
+
+  // 6) 特殊处理：numbers 数组 → handler 期望 numbers 字符串（逗号分隔）
+  for (const key of ['numbers'] as const) {
+    if (Array.isArray(result[key])) {
+      result[key] = result[key].join(',');
+    }
+  }
+
+  // 7) 特殊处理：meihua 的 numbers 数组 → number1/number2/number3
+  if (toolName === 'meihua' && Array.isArray(args.numbers)) {
+    result.number1 = String(args.numbers[0] ?? '');
+    result.number2 = String(args.numbers[1] ?? '');
+    result.number3 = String(args.numbers[2] ?? '');
+  }
+
+  // 8) 所有 number type 转 string（handler 期望 string）
+  for (const [key, val] of Object.entries(result)) {
+    if (typeof val === 'number') {
+      result[key] = String(val);
+    }
+  }
+
+  return result;
+}
+
 // ===== 注册表 =====
 const HANDLERS: Record<string, ToolHandler> = {
   liuyao: liuyaoHandler,
@@ -591,7 +691,9 @@ export function executeTool(toolName: string, args: Record<string, string>): Too
   }
 
   try {
-    return handler(args);
+    // 标准化参数（别名映射 + 类型转换）
+    const normalized = normalizeArgs(toolName, args);
+    return handler(normalized);
   } catch (err: any) {
     return {
       toolName,
